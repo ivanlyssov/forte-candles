@@ -2,14 +2,14 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Экран · Новогодняя мастерская</title><link rel="stylesheet" href="theme.css"><script src="qrcode.min.js"></script>
 <style>
-html,body{height:100%}body{overflow:hidden;background:var(--d);color:#fff}
+html,body,#root{height:100%}body{overflow:hidden;background:var(--d);color:#fff}
 #lights{position:fixed;inset:0 0 auto;width:100%;height:11vh;z-index:3;pointer-events:none}
-#lights circle{animation:tw 3.2s ease-in-out infinite}@keyframes tw{50%{opacity:.45}}
+#lights circle{animation:tw 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center;transform:scale(calc(1 + var(--b,0)*.9))}#lights.music circle{animation:none;opacity:calc(.5 + var(--b,0)*.5)}@keyframes tw{50%{opacity:.45}}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #main{position:relative;z-index:2;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 30vw;padding:10vh 3.4vw 5vh}
 #main.noqr{grid-template-columns:minmax(0,1fr)}#main.noqr #side{display:none}
 #stage{position:relative;min-width:0}
-#stage:before{content:"";position:absolute;left:50%;top:50%;width:84vh;height:84vh;border-radius:50%;background:var(--m);transform:translate(-50%,-50%)}
+#stage:before{content:"";position:absolute;left:50%;top:50%;width:84vh;height:84vh;border-radius:50%;background:var(--m);transform:translate(-50%,-50%) scale(calc(1 + var(--b,0)*.045))}
 .ph{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) rotate(0);opacity:0;background:#fff;color:var(--d);padding:1.6vh 1.6vh 0;border-radius:2.4vh;transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
 .ph.on{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot,-1.5deg))}
 .ph img{border-radius:1.4vh;width:auto;height:auto;max-width:54vw;max-height:66vh;min-height:40vh;object-fit:cover}
@@ -37,15 +37,33 @@ html,body{height:100%}body{overflow:hidden;background:var(--d);color:#fff}
 #win h2{font-size:min(11vh,6vw);margin:3vh 0;overflow-wrap:anywhere;max-width:40vw}
 #win span{font-weight:600;font-size:3.2vh}
 #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+#fin{position:fixed;inset:0;z-index:7;background:var(--d);display:none;overflow:hidden;text-align:center}
+#num{position:absolute;inset:0;display:grid;place-items:center}
+#num:before{content:"";grid-area:1/1;width:76vh;height:76vh;border-radius:50%;background:var(--m)}
+#num b{grid-area:1/1;font-weight:900;font-size:52vh;line-height:1;animation:pop 1s cubic-bezier(.2,.9,.2,1) both}
+@keyframes pop{from{transform:scale(1.5);opacity:0}15%{opacity:1}to{transform:scale(1)}}
+#ny{position:absolute;inset:0;background:var(--m);display:none}
+#ny h2{font-size:min(18vh,8.8vw);margin-top:11vh}#ny p{font-weight:700;font-size:3.8vh;margin-top:3vh}
+#band{position:absolute;bottom:7vh;left:0;display:flex;gap:2.4vh;animation:run linear infinite}
+#band img{flex:none;width:30vh;height:30vh;object-fit:cover;border-radius:2.4vh;border:.8vh solid #fff}
+@keyframes run{to{transform:translateX(-50%)}}
+#snd{position:fixed;left:2vw;bottom:3vh;z-index:9;background:var(--c);border-color:var(--c);color:var(--d);font-size:max(16px,2.2vh)}
+#mp{position:fixed;left:2vw;bottom:3vh;z-index:10;width:min(440px,92vw);background:#fff;color:var(--d);border-radius:24px;padding:22px;display:none;max-height:94vh;overflow:auto}
+#mp h3{font-size:19px;margin-bottom:12px;overflow-wrap:anywhere}#mp .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#mp .btn{min-height:44px;padding:8px 16px;font-size:14px}#mp .on{background:var(--m);color:#fff}
+#mp input[type=range]{width:100%;accent-color:var(--m);margin:4px 0 12px}#mp p{font-size:13px;line-height:1.45;color:var(--soft);margin-top:8px}
 </style></head><body>
-<svg id="lights" aria-hidden="true"></svg><canvas id="snow"></canvas>
+<div id="root"><svg id="lights" aria-hidden="true"></svg><canvas id="snow"></canvas>
 <div id="main"><section id="stage"><div id="empty"><img src="img/hero.jpg" alt=""></div><div id="wall"></div></section>
 <aside id="side"><h1>Покажите свою свечу</h1><div id="qr"></div><div id="url"></div><div id="cnt">Сфотографируйте и загрузите</div></aside></div>
-<div id="rl"><h2>Кому достанется приз?</h2><div id="tape"></div><div id="mark"></div><div id="win"></div></div>
+</div><div id="rl"><h2>Кому достанется приз?</h2><div id="tape"></div><div id="mark"></div><div id="win"></div></div>
+<div id="fin"><div id="num"></div><div id="ny"><h2>С Новым годом!</h2><p>Спасибо, что были с нами</p><div id="band"></div></div></div>
+<button class="btn" id="snd">Включить музыку</button><div id="mp"></div><input type="file" id="dir" webkitdirectory multiple hidden>
 <canvas id="conf"></canvas><div id="net">Нет связи, подключаемся</div>
 <script type="module">
 import { signedInUser, db, doc, onSnapshot, collection, query } from './fb.js';
 import { E, esc, okImg, list, plural } from './common.js';
+import { M, onChange, unlock, toggle, next as nextTrack, choose, setVol, duck, special, loadFolder, restore, beat, chime, tick, roll, fanfare, boom, count } from './music.js';
 const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const FC=['#61CFFF','#FC9385','#FFFFFF','#4A0221'];
 /* ---- гирлянда и снег ---- */
@@ -56,9 +74,19 @@ function lights(){const W=innerWidth,H=innerHeight*.11,n=Math.max(3,Math.round(W
 lights();addEventListener('resize',lights);
 if(!calm){const c=$('#snow'),x=c.getContext('2d');let F=[];const rs=()=>{c.width=innerWidth;c.height=innerHeight;F=Array.from({length:45},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1.5+Math.random()*3,s:.25+Math.random()*.6,d:Math.random()*6}))};rs();addEventListener('resize',rs);
   (function f(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffffb0';for(const p of F){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.3;if(p.y>c.height+5){p.y=-5;p.x=Math.random()*c.width}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}requestAnimationFrame(f)})()}
-function confetti(){if(calm)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
-  const P=Array.from({length:190},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.8,w:8+Math.random()*12,vy:3+Math.random()*5,vx:-1.5+Math.random()*3,r:Math.random()*6,vr:-.15+Math.random()*.3,c:FC[Math.random()*4|0],o:Math.random()<.4})),t0=performance.now();
-  (function f(t){x.clearRect(0,0,c.width,c.height);if(t-t0>7000)return;for(const p of P){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;if(p.o){x.beginPath();x.arc(0,0,p.w/2,0,7);x.fill()}else x.fillRect(-p.w/2,-p.w/3,p.w,p.w*.66);x.restore()}requestAnimationFrame(f)})(t0)}
+/* ---- конфетти и салют ---- */
+const cv=$('#conf'),cx=cv.getContext('2d');let P=[],fxOn=false,fxT=[];
+function fxLoop(){cx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.l>0&&p.y<cv.height+30);
+  for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=p.f;p.vy*=p.f;p.r+=p.vr;p.l-=p.d;cx.globalAlpha=Math.min(1,p.l*2);cx.fillStyle=p.c;
+    if(p.s){cx.beginPath();cx.arc(p.x,p.y,p.w,0,7);cx.fill()}else{cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillRect(-p.w/2,-p.w/3,p.w,p.w*.66);cx.restore()}}
+  cx.globalAlpha=1;if(P.length)requestAnimationFrame(fxLoop);else fxOn=false}
+const add=a=>{if(!P.length){cv.width=innerWidth;cv.height=innerHeight}P.push(...a);if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}};
+const pick=c=>c[Math.random()*c.length|0];
+const confetti=n=>add(Array.from({length:n},()=>({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.8,w:9+Math.random()*13,vy:3+Math.random()*4,vx:-1.5+Math.random()*3,g:.01,f:1,r:Math.random()*6,vr:-.15+Math.random()*.3,c:pick(FC),l:4,d:.008})));
+function firework(){const x=innerWidth*(.12+Math.random()*.76),y=innerHeight*(.12+Math.random()*.4),c=pick(['#61CFFF','#FC9385','#FFFFFF']),k=innerHeight/900;
+  add(Array.from({length:90},(_,i)=>{const a=i/90*6.283,v=(4+Math.random()*7)*k;return{x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:.055*k,f:.972,w:(1.8+Math.random()*2.4)*k,r:0,vr:0,c:Math.random()<.15?'#fff':c,l:1,d:.009+Math.random()*.008,s:1}}));boom()}
+function fire(sec){fxT.forEach(clearTimeout);fxT=[];if(calm)return;confetti(200);for(let s=.3;s<sec;s+=.55+Math.random()*.7)fxT.push(setTimeout(firework,s*1000))}
+const endParty=()=>{fxT.forEach(clearTimeout);fxT=[]};
 /* ---- QR ---- */
 const url=new URL('./',location.href).href;$('#url').innerHTML=url.replace(/^https?:\/\//,'').replace(/\/$/,'').split('/').map(s=>`<span style="white-space:nowrap">${esc(s)}</span>`).join('/<wbr>');
 new QRCode($('#qr'),{text:url,width:600,height:600,colorDark:'#4A0221',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
@@ -81,12 +109,14 @@ function next(){if(wall)show(0);else if(idx===photos.length-1&&photos.length>=6)
 function restart(){clearInterval(timer);timer=setInterval(()=>{if(photos.length>1)next()},7000)}
 /* ---- рулетка: лента фото останавливается на победителе ---- */
 let T=[],lastSeq=null,stateSeen=false;
-const stop=()=>{T.forEach(clearTimeout);T=[];rl=false;$('#rl').style.display='none';show(idx);restart()};
-function winner(w,party){const e=$('#win');e.innerHTML=`<img src="${w.img}" alt=""><div><p>Победитель</p><h2>${esc(w.name||'Участник')}</h2><span>Поздравляем с Новым годом!</span></div>`;e.style.display='grid';if(party)confetti()}
+let wonTrack=false;
+const stop=()=>{T.forEach(clearTimeout);T=[];rl=false;endParty();duck(1);if(wonTrack){wonTrack=false;if(M.on)nextTrack(2)}$('#rl').style.display='none';show(idx);restart()};
+function winner(w,party){const e=$('#win');e.innerHTML=`<img src="${w.img}" alt=""><div><p>Победитель</p><h2>${esc(w.name||'Участник')}</h2><span>Поздравляем с Новым годом!</span></div>`;e.style.display='grid';if(!party)return;fanfare();duck(.12,.1);fire(9);T.push(setTimeout(()=>{duck(1,.4);wonTrack=M.on&&special('winner')},3400))}
 function spin(st,animate){
   const by=new Map(photos.map(p=>[p.id,p])),w=by.get(st.winnerId),c=(st.candidates||[]).map(i=>by.get(i)).filter(Boolean);
   T.forEach(clearTimeout);T=[];if(!w){if(rl)stop();return}
-  rl=true;$('#rl').style.display='block';$('#win').style.display='none';
+  endParty();if(fin)endFinale();
+  rl=true;panel=false;drawMusic();$('#rl').style.display='block';$('#win').style.display='none';
   if(!animate||c.length<2||calm){winner(w,animate);return}
   /* победитель стоит на месте END, соседи идут по кругу, поэтому рядом нет двух одинаковых */
   const END=38,wi=c.findIndex(p=>p.id===w.id),tape=$('#tape'),n=c.length;
@@ -94,13 +124,49 @@ function spin(st,animate){
   const x=i=>`translateX(${-(i*45+21)}vh)`;
   tape.style.transition='none';tape.style.transform=x(2);tape.getBoundingClientRect();
   tape.style.transition='transform 8s cubic-bezier(.12,.72,.08,1)';tape.style.transform=x(END);
+  duck(.14,.6);roll(8.6);let was=-1;(function hear(){if(!rl||$('#win').style.display==='grid')return;const k=Math.floor((innerWidth/2-tape.getBoundingClientRect().left)/(innerHeight*.45));if(k!==was){if(was>=0)tick();was=k}requestAnimationFrame(hear)})();
   T.push(setTimeout(()=>winner(w,true),9200))}
+/* ---- финал вечера: отсчёт, салют, лента всех свечей ---- */
+let F=[],fin=false;
+function endFinale(){F.forEach(clearTimeout);F=[];fin=false;endParty();duck(1);$('#fin').style.display='none'}
+function finale(){
+  if(fin)return;if(rl)stop();fin=true;panel=false;drawMusic();$('#fin').style.display='block';$('#ny').style.display='none';$('#num').style.display='grid';duck(.1,.6);
+  for(let i=10;i>0;i--)F.push(setTimeout(()=>{$('#num').innerHTML=`<b>${i}</b>`;count(i<=3)},(10-i)*1000));
+  F.push(setTimeout(()=>{$('#num').style.display='none';$('#ny').style.display='block';
+    let a=photos.slice(-40).map(p=>`<img src="${p.img}" alt="">`);if(a.length){while(a.length<10)a=a.concat(a);$('#band').innerHTML=a.concat(a).join('');$('#band').style.animationDuration=a.length*4+'s'}else $('#band').innerHTML='';
+    duck(1,.2);if(!special('finale')&&!M.on&&M.unlocked)toggle();fire(30)},10000))}
 function onState(d){const st=d.exists()?d.data():null,an=stateSeen;stateSeen=true;
   if(!st||st.mode!=='roulette'){lastSeq=null;if(rl)stop();return}
   if(st.seq===lastSeq&&rl)return;lastSeq=st.seq;spin(st,an)}
+/* ---- музыка: панель на ноутбуке и команды с телефона ведущего ---- */
+let note='',panel=false;
+function drawMusic(){
+  $('#snd').style.display=M.unlocked?'none':'';$('#lights').classList.toggle('music',M.on&&!calm);$('#mp').style.display=panel?'block':'none';if(!panel)return;
+  $('#mp').innerHTML=`<h3>${M.on?esc(M.title):'Музыка на паузе'}</h3><div class="row"><button class="btn" data-m="play">${M.on?'Пауза':'Играть'}</button><button class="btn" data-m="next">Следующий</button></div>
+  <div class="row">${M.sets.map((s,i)=>`<button class="btn ${i===M.set?'on':''}" data-set="${i}">${i+1}. ${esc(s.name)}</button>`).join('')}</div>
+  <label for="vol" style="font-weight:800;font-size:14px">Громкость</label><input type="range" id="vol" min="0" max="100" value="${Math.round(M.vol*100)}">
+  <div class="row"><button class="btn" data-m="dir">Выбрать папку с музыкой</button><button class="btn" data-m="fin">Финал вечера</button><button class="btn" data-m="hide">Скрыть</button></div>${note?`<p style="color:var(--m);font-weight:700">${esc(note)}</p>`:''}
+  <p>Клавиши: M панель, пробел пауза, N следующий, 1–4 сеты, F финал, Q код, W все фото.</p><p>Встроенный сет: Kevin MacLeod (incompetech.com), лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, громкость выровнена.</p>`;
+}
+onChange(drawMusic);
+const wake=()=>{unlock();if(!M.on)toggle()};
+const cmd={hide:()=>{panel=false;drawMusic()},play:()=>M.unlocked?toggle():wake(),next:()=>M.on&&nextTrack(1.5),dir:()=>$('#dir').click(),fin:()=>{panel=false;drawMusic();fin?endFinale():finale()}};
+$('#snd').onclick=()=>{wake();panel=true;drawMusic()};
+$('#mp').onclick=e=>{const b=e.target.closest('button');if(!b)return;unlock();b.dataset.set?choose(+b.dataset.set):cmd[b.dataset.m]?.()};
+$('#mp').oninput=e=>{if(e.target.id==='vol'){unlock();setVol(e.target.value/100,true)}};
+$('#dir').onchange=async e=>{const f=e.target.files;if(!f.length)return;note='Загружаем музыку…';drawMusic();const r=await loadFolder(f);e.target.value='';
+  note=!r.n?'В папке нет музыки. Нужны файлы mp3, m4a или wav.':r.saved?`Готово: ${M.sets.length-1} ${plural(M.sets.length-1,'сет','сета','сетов')}. Браузер запомнил музыку.`:'Музыка играет, но после обновления страницы папку нужно выбрать снова.';drawMusic();if(r.n){unlock();choose(0);if(!M.on)toggle()}};
+restore().then(drawMusic);
+(function pulse(){const b=calm?0:beat();$('#root').style.setProperty('--b',b.toFixed(3));requestAnimationFrame(pulse)})();
+let showSeen=false;
+function onShow(d){const s=d.exists()?d.data():null;if(!showSeen){showSeen=true;return}if(!s)return;
+  if(s.cmd==='finale')finale();else if(s.cmd==='photos')endFinale();else if(!M.unlocked)return;
+  else if(s.cmd==='play')toggle();else if(s.cmd==='next')cmd.next();else if(s.cmd==='set')choose(+s.val);else if(s.cmd==='vol')setVol(M.vol+(+s.val||0))}
 /* ---- QR и клавиши: Q прячет код, W показывает стену ---- */
 let live=true,local=null;const qr=()=>{$('#main').classList.toggle('noqr',!(local??live));if(wall)showWall()};
-addEventListener('keydown',e=>{if(e.code==='KeyQ'){local=!(local??live);qr()}else if(e.code==='KeyW'){wall?show(idx):showWall();restart()}});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;if(e.code==='KeyQ'){local=!(local??live);qr()}else if(e.code==='KeyW'){wall?show(idx):showWall();restart()}
+  else if(e.code==='KeyM'){panel=!panel;drawMusic()}else if(e.code==='KeyF'){unlock();cmd.fin()}else if(e.code==='Escape'){panel=false;drawMusic();if(fin)endFinale()}
+  else if(e.code==='Space'){e.preventDefault();document.activeElement?.blur();cmd.play()}else if(e.code==='KeyN')cmd.next();else if(/^Digit[1-9]$/.test(e.code)){unlock();choose(e.code.slice(5)-1)}});
 addEventListener('resize',()=>{if(wall)showWall()});
 const net=b=>$('#net').style.display=b?'block':'none';
 addEventListener('offline',()=>net(true));addEventListener('online',()=>net(false));
@@ -110,12 +176,13 @@ async function boot(){
     const a=list(s).filter(p=>okImg(p.img)),fresh=a.filter(p=>!seen.has(p.id));a.forEach(p=>seen.add(p.id));
     const cur=photos[idx]?.id;photos=a;const n=a.length;
     $('#cnt').textContent=n?`${plural(n,'Загружена','Загружены','Загружено')} ${n} ${plural(n,'свеча','свечи','свечей')}`:'Сфотографируйте и загрузите';
-    if(fresh.length&&!first)show(a.indexOf(fresh.at(-1)));else{const j=a.findIndex(p=>p.id===cur);if(j<0||first)show(Math.min(idx,Math.max(0,n-1)));else{idx=j;if(wall)showWall()}}
+    if(fresh.length&&!first){if(!rl&&!fin)chime();show(a.indexOf(fresh.at(-1)))}else{const j=a.findIndex(p=>p.id===cur);if(j<0||first)show(Math.min(idx,Math.max(0,n-1)));else{idx=j;if(wall)showWall()}}
     if(rl&&last?.exists()&&!a.some(p=>p.id===last.data().winnerId))stop();
     restart();if(first){first=false;if(last)onState(last)}
   },bad);
   onSnapshot(doc(db,'events',E,'live','state'),d=>{last=d;if(!first)onState(d)},bad);
   onSnapshot(doc(db,'events',E,'live','ui'),d=>{live=d.exists()?d.data().qr!==false:true;local=null;qr()},bad);
+  onSnapshot(doc(db,'events',E,'live','show'),onShow,()=>{});
 }
 const start=()=>boot().catch(()=>{net(true);setTimeout(start,5000)});start();
 </script></body></html>

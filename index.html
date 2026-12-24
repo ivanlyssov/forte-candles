@@ -133,7 +133,7 @@ render();
     onSnapshot(query(collection(db,'events',E,'photos'),where('uid','==',uid)),s=>{mine=list(s);if(!pending)render()},()=>{});
     /* победителю пишем на телефон после того, как лента на экране остановится */
     onSnapshot(doc(db,'events',E,'live','state'),d=>{const st=d.exists()?d.data():null;if(st?.mode!=='roulette'||shown.has(st.winnerId))return;
-      setTimeout(()=>{shown.add(st.winnerId);store('candle_won',[...shown].join(','));if(!pending)render()},11000)},()=>{});
+      setTimeout(()=>{shown.add(st.winnerId);store('candle_won',[...shown].join(','));if(mine.some(p=>p.id===st.winnerId))navigator.vibrate?.([300,120,300,120,700]);if(!pending)render()},11000)},()=>{});
   }catch(e){ok=false}
   loading=false;render();
 })();
