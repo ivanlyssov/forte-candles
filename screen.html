@@ -12,10 +12,11 @@ html,body,#root{height:100%}body{overflow:hidden;background:var(--d);color:#fff}
 #stage:before{content:"";position:absolute;left:50%;top:50%;width:84vh;height:84vh;border-radius:50%;background:var(--m);transform:translate(-50%,-50%) scale(calc(1 + var(--b,0)*.045))}
 .ph{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) rotate(0);opacity:0;background:#fff;color:var(--d);padding:1.6vh 1.6vh 0;border-radius:2.4vh;transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
 .ph.on{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot,-1.5deg))}
-.ph img{border-radius:1.4vh;width:auto;height:auto;max-width:54vw;max-height:66vh;min-height:40vh;object-fit:cover}
-.noqr .ph img{max-width:84vw;max-height:69vh}
-.ph div{display:flex;justify-content:space-between;align-items:baseline;gap:3vh;padding:1.5vh .8vh 1.9vh}
-.ph b{font-weight:900;font-size:4vh;line-height:1.05;text-transform:uppercase;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph{--w:52vw;--h:66vh}.noqr .ph{--w:80vw;--h:68vh}
+.ph img,#win img{width:min(var(--w),calc(var(--h)*var(--a,.75)));max-width:none;height:auto}
+.ph img{border-radius:1.4vh}
+.ph div{width:0;min-width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:3vh;padding:1.5vh .8vh 1.9vh}
+.ph b{font-weight:900;font-size:4vh;line-height:1.05;text-transform:uppercase;letter-spacing:-.015em;min-width:0}
 .ph span{font-weight:700;font-size:2.1vh;color:var(--m);white-space:nowrap}
 #empty{position:absolute;inset:0;display:grid;place-items:center}
 #empty img{height:78vh;width:78vh;max-width:100%;object-fit:cover;border-radius:4vh}
@@ -32,9 +33,9 @@ html,body,#root{height:100%}body{overflow:hidden;background:var(--d);color:#fff}
 #tape img{flex:none;width:42vh;height:42vh;object-fit:cover;border-radius:3vh;border:1vh solid #fff}
 #mark{position:absolute;left:50%;top:29.5vh;width:49vh;height:49vh;margin-left:-24.5vh;border:1.2vh solid var(--s);border-radius:5vh}
 #win{position:absolute;inset:0;background:var(--m);display:none;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:6vw;padding:0 5vw}
-#win img{max-height:72vh;max-width:46vw;min-height:46vh;border:1.6vh solid #fff;border-radius:3.4vh;transform:rotate(-2deg);object-fit:cover}
+#win{--w:44vw;--h:72vh}#win img{border:1.6vh solid #fff;border-radius:3.4vh;transform:rotate(-2deg)}
 #win p{font-weight:800;font-size:3.4vh;color:var(--d);background:var(--c);display:inline-block;padding:1.1vh 2.6vh;border-radius:999px}
-#win h2{font-size:min(11vh,6vw);margin:3vh 0;overflow-wrap:anywhere;max-width:40vw}
+#win h2{font-size:min(11vh,6vw);margin:3vh 0;width:38vw}
 #win span{font-weight:600;font-size:3.2vh}
 #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
 #fin{position:fixed;inset:0;z-index:7;background:var(--d);display:none;overflow:hidden;text-align:center}
@@ -93,13 +94,16 @@ new QRCode($('#qr'),{text:url,width:600,height:600,colorDark:'#4A0221',colorLigh
 /* ---- показ фото: по одному, после полного круга общая стена ---- */
 let photos=[],idx=0,timer,top=0,rl=false,wall=false,seen=new Set(),first=true;
 const cards=[0,1].map(i=>{const e=document.createElement('div');e.className='ph';e.style.setProperty('--rot',i?'1.5deg':'-1.5deg');$('#stage').append(e);return e});
+/* рамка точно по фото, имя уменьшается, пока слова не помещаются целиком */
+function fit(e,lines){const h=innerHeight/100;e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize)/h;const min=s*.4;while(s>min&&(e.scrollWidth>e.clientWidth+1||e.offsetHeight>s*h*1.08*lines)){s*=.95;e.style.fontSize=s+'vh'}}
+function frame(box,name,lines){const i=box.querySelector('img'),go=()=>{i.style.setProperty('--a',i.naturalWidth/i.naturalHeight||.75);fit(box.querySelector(name),lines)};i.complete&&i.naturalWidth?go():i.onload=go}
 const hide=()=>cards.forEach(c=>c.classList.remove('on'));
 function show(i){
   if(rl)return;wall=false;$('#wall').classList.remove('on');$('#empty').style.display=photos.length?'none':'';
   if(!photos.length){hide();return}
   idx=((i%photos.length)+photos.length)%photos.length;const p=photos[idx];top=1-top;
   cards[top].innerHTML=`<img src="${p.img}" alt=""><div><b>${esc(p.name||'Участник')}</b><span>${idx+1} из ${photos.length}</span></div>`;
-  cards[top].classList.add('on');cards[1-top].classList.remove('on')}
+  frame(cards[top],'b',2);cards[top].classList.add('on');cards[1-top].classList.remove('on')}
 function showWall(){
   if(rl)return;if(photos.length<2){if(wall)show(0);return}wall=true;hide();const s=$('#stage').getBoundingClientRect(),a=photos.slice(-40),g=innerHeight*.016;let best=[0,1];
   for(let c=1;c<=a.length;c++){const r=Math.ceil(a.length/c),z=Math.min((s.width-g*(c-1))/c,(s.height-g*(r-1))/r);if(z>best[0])best=[z,c]}
@@ -111,7 +115,7 @@ function restart(){clearInterval(timer);timer=setInterval(()=>{if(photos.length>
 let T=[],lastSeq=null,stateSeen=false;
 let wonTrack=false;
 const stop=()=>{T.forEach(clearTimeout);T=[];rl=false;endParty();duck(1);if(wonTrack){wonTrack=false;if(M.on)nextTrack(2)}$('#rl').style.display='none';show(idx);restart()};
-function winner(w,party){const e=$('#win');e.innerHTML=`<img src="${w.img}" alt=""><div><p>Победитель</p><h2>${esc(w.name||'Участник')}</h2><span>Поздравляем с Новым годом!</span></div>`;e.style.display='grid';if(!party)return;fanfare();duck(.12,.1);fire(9);T.push(setTimeout(()=>{duck(1,.4);wonTrack=M.on&&special('winner')},3400))}
+function winner(w,party){const e=$('#win');e.innerHTML=`<img src="${w.img}" alt=""><div><p>Победитель</p><h2>${esc(w.name||'Участник')}</h2><span>Поздравляем с Новым годом!</span></div>`;e.style.display='grid';frame(e,'h2',3);if(!party)return;fanfare();duck(.12,.1);fire(9);T.push(setTimeout(()=>{duck(1,.4);wonTrack=M.on&&special('winner')},3400))}
 function spin(st,animate){
   const by=new Map(photos.map(p=>[p.id,p])),w=by.get(st.winnerId),c=(st.candidates||[]).map(i=>by.get(i)).filter(Boolean);
   T.forEach(clearTimeout);T=[];if(!w){if(rl)stop();return}
@@ -140,7 +144,9 @@ function onState(d){const st=d.exists()?d.data():null,an=stateSeen;stateSeen=tru
   if(st.seq===lastSeq&&rl)return;lastSeq=st.seq;spin(st,an)}
 /* ---- музыка: панель на ноутбуке и команды с телефона ведущего ---- */
 let note='',panel=false;
+let hideT;const hideIn=s=>{clearTimeout(hideT);hideT=setTimeout(()=>{panel=false;drawMusic()},s*1000)};
 function drawMusic(){
+  tell();
   $('#snd').style.display=M.unlocked?'none':'';$('#lights').classList.toggle('music',M.on&&!calm);$('#mp').style.display=panel?'block':'none';if(!panel)return;
   $('#mp').innerHTML=`<h3>${M.on?esc(M.title):'Музыка на паузе'}</h3><div class="row"><button class="btn" data-m="play">${M.on?'Пауза':'Играть'}</button><button class="btn" data-m="next">Следующий</button></div>
   <div class="row">${M.sets.map((s,i)=>`<button class="btn ${i===M.set?'on':''}" data-set="${i}">${i+1}. ${esc(s.name)}</button>`).join('')}</div>
@@ -151,21 +157,25 @@ function drawMusic(){
 onChange(drawMusic);
 const wake=()=>{unlock();if(!M.on)toggle()};
 const cmd={hide:()=>{panel=false;drawMusic()},play:()=>M.unlocked?toggle():wake(),next:()=>M.on&&nextTrack(1.5),dir:()=>$('#dir').click(),fin:()=>{panel=false;drawMusic();fin?endFinale():finale()}};
-$('#snd').onclick=()=>{wake();panel=true;drawMusic()};
-$('#mp').onclick=e=>{const b=e.target.closest('button');if(!b)return;unlock();b.dataset.set?choose(+b.dataset.set):cmd[b.dataset.m]?.()};
-$('#mp').oninput=e=>{if(e.target.id==='vol'){unlock();setVol(e.target.value/100,true)}};
+$('#snd').onclick=()=>{wake();panel=M.sets.length<2;drawMusic();hideIn(20)};
+$('#mp').onclick=e=>{const b=e.target.closest('button');if(!b)return;hideIn(b.dataset.m==='dir'?120:20);unlock();b.dataset.set?choose(+b.dataset.set):cmd[b.dataset.m]?.()};
+$('#mp').oninput=e=>{if(e.target.id==='vol'){hideIn(20);unlock();setVol(e.target.value/100,true)}};
 $('#dir').onchange=async e=>{const f=e.target.files;if(!f.length)return;note='Загружаем музыку…';drawMusic();const r=await loadFolder(f);e.target.value='';
-  note=!r.n?'В папке нет музыки. Нужны файлы mp3, m4a или wav.':r.saved?`Готово: ${M.sets.length-1} ${plural(M.sets.length-1,'сет','сета','сетов')}. Браузер запомнил музыку.`:'Музыка играет, но после обновления страницы папку нужно выбрать снова.';drawMusic();if(r.n){unlock();choose(0);if(!M.on)toggle()}};
+  note=!r.n?'В папке нет музыки. Нужны файлы mp3, m4a или wav.':r.saved?`Готово: ${M.sets.length-1} ${plural(M.sets.length-1,'сет','сета','сетов')}. Браузер запомнил музыку.`:'Музыка играет, но после обновления страницы папку нужно выбрать снова.';drawMusic();if(r.n){unlock();choose(0);if(!M.on)toggle()}hideIn(r.n?5:20)};
 restore().then(drawMusic);
 (function pulse(){const b=calm?0:beat();$('#root').style.setProperty('--b',b.toFixed(3));requestAnimationFrame(pulse)})();
-let showSeen=false;
-function onShow(d){const s=d.exists()?d.data():null;if(!showSeen){showSeen=true;return}if(!s)return;
+const bc=new BroadcastChannel('candles');
+function tell(){bc.postMessage({now:{ready:M.unlocked,on:M.on,title:M.title,set:M.set,vol:M.vol,sets:M.sets.map(s=>s.name)}})}
+const doneSeq=new Set();let showSeen=false;
+bc.onmessage=e=>{if(e.data?.hi)tell();else if(e.data?.do)run(e.data.do)};
+function onShow(d){const s=d.exists()?d.data():null;if(!showSeen){showSeen=true;if(s)doneSeq.add(s.seq);return}if(s)run(s)}
+function run(s){if(doneSeq.has(s.seq))return;doneSeq.add(s.seq);
   if(s.cmd==='finale')finale();else if(s.cmd==='photos')endFinale();else if(!M.unlocked)return;
-  else if(s.cmd==='play')toggle();else if(s.cmd==='next')cmd.next();else if(s.cmd==='set')choose(+s.val);else if(s.cmd==='vol')setVol(M.vol+(+s.val||0))}
+  else if(s.cmd==='play')toggle();else if(s.cmd==='next')cmd.next();else if(s.cmd==='set')choose(+s.val);else if(s.cmd==='volset')setVol(+s.val)}
 /* ---- QR и клавиши: Q прячет код, W показывает стену ---- */
 let live=true,local=null;const qr=()=>{$('#main').classList.toggle('noqr',!(local??live));if(wall)showWall()};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;if(e.code==='KeyQ'){local=!(local??live);qr()}else if(e.code==='KeyW'){wall?show(idx):showWall();restart()}
-  else if(e.code==='KeyM'){panel=!panel;drawMusic()}else if(e.code==='KeyF'){unlock();cmd.fin()}else if(e.code==='Escape'){panel=false;drawMusic();if(fin)endFinale()}
+  else if(e.code==='KeyM'){panel=!panel;drawMusic();if(panel)hideIn(20)}else if(e.code==='KeyF'){unlock();cmd.fin()}else if(e.code==='Escape'){panel=false;drawMusic();if(fin)endFinale()}
   else if(e.code==='Space'){e.preventDefault();document.activeElement?.blur();cmd.play()}else if(e.code==='KeyN')cmd.next();else if(/^Digit[1-9]$/.test(e.code)){unlock();choose(e.code.slice(5)-1)}});
 addEventListener('resize',()=>{if(wall)showWall()});
 const net=b=>$('#net').style.display=b?'block':'none';

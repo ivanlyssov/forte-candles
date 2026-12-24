@@ -45,6 +45,19 @@ label{display:block;font-weight:800;margin-bottom:6px}
 .dock{position:fixed;inset:auto 0 0;background:#fff;border-top:2px solid var(--rule);padding:12px 20px calc(12px + env(safe-area-inset-bottom));z-index:5}
 .dock .btn{width:100%;max-width:600px;margin:0 auto;display:flex;min-height:56px;font-size:18px}
 @media (max-width:380px){.dec{grid-template-columns:1fr}}
+/* планшет и ноутбук: картинка рядом с текстом, шаги сеткой */
+@media (min-width:760px){
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:48px;padding:48px max(32px,calc(50vw - 540px))}
+.hero img{order:2;aspect-ratio:1;max-height:min(520px,68vh);border-radius:28px;object-position:50% 50%}
+.hero .wrap{max-width:none;margin:0;padding:0}
+h1{font-size:clamp(38px,4.9vw,62px)}.hero p{font-size:20px}
+main.wrap{max-width:1144px;padding:0 32px}
+#steps{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;align-items:start}.step{margin-top:0}
+.dec{grid-template-columns:repeat(4,1fr)}
+#state,.need,.safe{max-width:720px}
+}
+@media (min-width:760px){.step:last-child:not(.done){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}.step:last-child .t{padding:28px 32px}}
+@media (min-width:1080px){#steps{grid-template-columns:repeat(3,1fr)}.step:last-child:not(.done){grid-template-columns:1fr 2fr}}
 </style></head><body>
 <header class="hero"><img src="img/hero.jpg" alt="Руки скручивают свечу из вощины, рядом готовые свечи и какао" width="1024" height="768">
 <div class="wrap"><span class="pill">24 декабря · Мастер-класс</span><h1>Новогодняя мастерская</h1><p>Скручиваем свечу из вощины своими руками. Займёт 20–30 минут, греть воск не нужно.</p></div></header>
@@ -73,7 +86,7 @@ import { signedInUser, db, doc, getDoc, setDoc, deleteDoc, collection, onSnapsho
 import { E, esc, okImg, load, store, list } from './common.js';
 const MAX=3, $=s=>document.querySelector(s);
 const STEPS=[
-['Нарежьте полоску','Отмерьте полоску по линейке и обрежьте ножницами.'],
+['Нарежьте полоску','Отмерьте полоску по линейке и обрежьте ножницами. Её ширина станет высотой свечи.'],
 ['Согрейте лист в ладонях','Подержите 20–30 секунд. Лист станет мягким и не сломается на сгибе.'],
 ['Положите фитиль у короткого края','Фитиль лежит вдоль короткой стороны и выступает с одного конца на 1 см.'],
 ['Загните край и прижмите','Накройте фитиль краем листа и прижмите большим пальцем, чтобы он плотно вошёл в воск.'],

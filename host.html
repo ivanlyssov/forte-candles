@@ -13,19 +13,21 @@ h1{font-size:clamp(28px,7vw,42px);margin:14px 0 20px}h2{font-size:22px;margin-bo
 .it{background:var(--tint);border-radius:var(--r);overflow:hidden}.it img{width:100%;aspect-ratio:1;object-fit:cover}
 .it div{padding:12px}.it span{display:block;font-weight:700;margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .btn{width:100%}
 .err:empty{display:none}
+input[type=range]{width:100%;height:44px;accent-color:var(--m)}
 @media (max-width:640px){.two{grid-template-columns:1fr}}
 </style></head><body><div class="wrap"><span class="pill">Панель ведущего</span><h1>Новогодняя мастерская</h1><div id="app"><p class="soft">Подключаемся…</p></div></div>
 <script type="module">
 import { signedInUser, db, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, query, serverTimestamp } from './fb.js';
 import { E, esc, okImg, load, store, list, plural } from './common.js';
 const $=s=>document.querySelector(s),app=$('#app');
-let photos=[],st=null,qrOn=true,ask=null,askT,msg='',winner=null,busy=false,wins=new Set(load('candle_wins').split(',').filter(Boolean));
+let photos=[],st=null,qrOn=true,ask=null,askT,msg='',winner=null,busy=false,now=null,vol=load('candle_vol')===''?.8:+load('candle_vol'),dragging=false,late=false,lastSet=-1,wins=new Set(load('candle_wins').split(',').filter(Boolean));
 const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
 const people=()=>{const m=new Map();for(const p of photos)if(okImg(p.img))m.set(p.uid,p);return [...m.values()]};
 /* второе нажатие подтверждает действие, через 4 секунды вопрос снимается */
 function sure(k){if(ask===k){ask=null;clearTimeout(askT);return true}ask=k;clearTimeout(askT);askT=setTimeout(()=>{ask=null;render()},4000);render();return false}
 const act=async(f,t)=>{msg='';try{await f()}catch(e){msg=t}render()};
 function render(){
+  if(dragging){late=true;return}
   /* победителя берём из общего состояния, поэтому его знают все открытые панели */
   if(st&&st.mode==='roulette'&&String(st.seq)!==load('candle_clear')){const w=photos.find(p=>p.id===st.winnerId);if(w&&!wins.has(w.uid)){wins.add(w.uid);store('candle_wins',[...wins].join(','))}}
   const all=people(),left=all.filter(p=>!wins.has(p.uid)),on=st&&st.mode==='roulette';
@@ -36,9 +38,10 @@ function render(){
   <section class="panel"><h2>Рулетка</h2><p>${n<2?'Нужны хотя бы 2 участника с фото. Сейчас: '+n+'.':`В розыгрыше ${n} ${plural(n,'участник','участника','участников')}. У каждого один шанс, сколько бы фото он ни загрузил.`}${wins.size?' Кто уже выиграл, повторно не участвует.':''}</p>
   <div class="row"><button class="btn primary" id="spin" ${n<2||busy?'disabled':''}>${busy?'Отправляем на экран…':ask==='spin'?'Точно запускаем?':wins.size?'Разыграть ещё приз':'Запустить рулетку'}</button>${on?'<button class="btn" id="back">Вернуть фото на экран</button>':''}${wins.size?`<button class="btn" id="clear">${ask==='clear'?'Точно сбросить?':'Сбросить победителей'}</button>`:''}</div>
   ${on&&winner&&!busy?`<div class="win"><img src="${okImg(winner.img)?winner.img:''}" alt=""><div>Победитель<b>${esc(winner.name||'Без имени')}</b></div></div>`:''}</section></div>
-  <section class="panel" style="margin-top:16px"><h2>Музыка и финал</h2><p>Сначала один раз нажмите «Включить музыку» на ноутбуке с экраном.</p>
-  <div class="row"><button class="btn" data-c="play">Играть или пауза</button><button class="btn" data-c="next">Следующий</button><button class="btn" data-c="vol" data-v="-0.1">Тише</button><button class="btn" data-c="vol" data-v="0.1">Громче</button></div>
-  <div class="row" style="margin-top:10px"><button class="btn" data-c="set" data-v="0">1. Уют</button><button class="btn" data-c="set" data-v="1">2. Хиты</button><button class="btn" data-c="set" data-v="2">3. Танцы</button></div>
+  <section class="panel" style="margin-top:16px"><h2>Музыка и финал</h2><p id="now"></p>
+  <div class="row"><button class="btn" data-c="play">Играть или пауза</button><button class="btn" data-c="next">Следующий</button></div>
+  <label for="vol" style="font-weight:800;display:block;margin-top:14px">Громкость</label><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(vol*100)}">
+  <div class="row" style="margin-top:10px">${(now?now.sets:['Уют','Новогодние хиты','Танцы']).map((s,i)=>`<button class="btn ${i===(now?now.set:lastSet)?'hot':''}" data-c="set" data-v="${i}">${i+1}. ${esc(s)}</button>`).join('')}</div>
   <div class="row" style="margin-top:10px"><button class="btn primary" data-c="finale">${ask==='finale'?'Точно запускаем отсчёт?':'Финал: отсчёт и салют'}</button><button class="btn" data-c="photos">Закрыть финал</button></div></section>
   <section class="ph"><h2>Фото: ${photos.length}</h2><p class="soft">${photos.length?'Удалённое фото сразу исчезнет с экрана.':'Пока никто не загрузил фото.'}</p>
   <div class="grid">${photos.map(p=>`<div class="it"><img src="${okImg(p.img)?p.img:''}" alt=""><div><span>${esc(p.name||'Без имени')}</span><button class="btn small ${ask===p.id?'hot':''}" data-d="${esc(p.id)}">${ask===p.id?'Точно удалить?':'Удалить'}</button></div></div>`).join('')}</div></section>
@@ -47,10 +50,21 @@ function render(){
   $('#spin').onclick=()=>{if(sure('spin'))spin()};
   if($('#back'))$('#back').onclick=()=>act(()=>setDoc(doc(db,'events',E,'live','state'),{mode:'idle',seq:Date.now()}),'Экран не переключился. Попробуйте ещё раз.');
   if($('#clear'))$('#clear').onclick=()=>{if(sure('clear')){wins.clear();store('candle_wins','');store('candle_clear',st?.seq??'');render()}};
-  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='finale'&&!sure('finale'))return;
-    act(()=>setDoc(doc(db,'events',E,'live','show'),{cmd:c,val:b.dataset.v||'',seq:Date.now()}),'С телефона не получилось. Управляйте с ноутбука: M открывает музыку, F запускает финал.')});
+  drawNow();
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='finale'&&!sure('finale'))return;if(c==='set')lastSet=+b.dataset.v;send(c,b.dataset.v||'')});
+  $('#vol').oninput=e=>{vol=e.target.value/100;dragging=true};
+  $('#vol').onchange=e=>{vol=e.target.value/100;dragging=true;drop()};
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const id=b.dataset.d;if(sure(id))act(()=>deleteDoc(doc(db,'events',E,'photos',id)),'Фото не удалилось. Попробуйте ещё раз.')});
 }
+/* команда экрану: сразу в соседнюю вкладку этого браузера и через базу на другое устройство */
+const bc=new BroadcastChannel('candles');
+const drop=()=>{if(!dragging)return;dragging=false;store('candle_vol',vol);send('volset',String(vol));if(late){late=false;render()}};
+addEventListener('pointerup',()=>setTimeout(drop));addEventListener('pointercancel',()=>setTimeout(drop));
+
+bc.onmessage=e=>{const n=e.data?.now;if(!n)return;const changed=!now||now.sets.join()!==n.sets.join()||now.set!==n.set;now=n;if(!dragging&&vol!==n.vol){vol=n.vol;if($('#vol'))$('#vol').value=Math.round(vol*100)}changed&&!dragging?render():drawNow()};
+function drawNow(){const p=$('#now');if(!p)return;p.textContent=now?(now.ready?(now.on?'Играет: '+now.title:'Музыка на паузе'):'Нажмите «Включить музыку» на экране.'):'Один раз нажмите «Включить музыку» на ноутбуке с экраном, дальше управляйте отсюда.'}
+function send(cmd,val){const m={cmd,val,seq:Date.now()};bc.postMessage({do:m});
+  act(()=>setDoc(doc(db,'events',E,'live','show'),m).catch(e=>{if(!now)throw e}),'Команда не дошла до экрана. Управляйте с ноутбука: M открывает музыку, F запускает финал.')}
 function spin(){
   const c=people().filter(p=>!wins.has(p.uid));if(busy||c.length<2)return;busy=true;const w=c[rnd(c.length)];
   act(async()=>{try{await setDoc(doc(db,'events',E,'live','state'),{mode:'roulette',seq:Date.now(),winnerId:w.id,candidates:c.map(p=>p.id),at:serverTimestamp()});winner=w}finally{busy=false}},'Рулетка не запустилась. Проверьте интернет и попробуйте ещё раз.');
@@ -62,6 +76,7 @@ function spin(){
     const ev=await getDoc(doc(db,'events',E));
     if(!ev.exists()){await setDoc(doc(db,'events',E),{title:'Свечи',createdAt:serverTimestamp()});await setDoc(doc(db,'events',E,'secret','key'),{key:k})}
     const h=doc(db,'events',E,'hosts',u.uid);if(!(await getDoc(h)).exists())await setDoc(h,{key:k});
+    bc.postMessage({hi:1});
     store('candle_k',k);history.replaceState(null,'',location.pathname);
     onSnapshot(query(collection(db,'events',E,'photos')),s=>{photos=list(s);render()},()=>{app.innerHTML='<p class="panel">Нет доступа к фото. Откройте панель по ссылке ведущего ещё раз.</p>'});
     onSnapshot(doc(db,'events',E,'live','state'),d=>{st=d.exists()?d.data():null;render()},()=>{});
