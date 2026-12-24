@@ -60,7 +60,7 @@ function confetti(){if(calm)return;const c=$('#conf'),x=c.getContext('2d');c.wid
   const P=Array.from({length:190},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.8,w:8+Math.random()*12,vy:3+Math.random()*5,vx:-1.5+Math.random()*3,r:Math.random()*6,vr:-.15+Math.random()*.3,c:FC[Math.random()*4|0],o:Math.random()<.4})),t0=performance.now();
   (function f(t){x.clearRect(0,0,c.width,c.height);if(t-t0>7000)return;for(const p of P){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;if(p.o){x.beginPath();x.arc(0,0,p.w/2,0,7);x.fill()}else x.fillRect(-p.w/2,-p.w/3,p.w,p.w*.66);x.restore()}requestAnimationFrame(f)})(t0)}
 /* ---- QR ---- */
-const url=new URL('./',location.href).href;$('#url').textContent=url.replace(/^https?:\/\//,'').replace(/\/$/,'');
+const url=new URL('./',location.href).href;$('#url').innerHTML=url.replace(/^https?:\/\//,'').replace(/\/$/,'').split('/').map(s=>`<span style="white-space:nowrap">${esc(s)}</span>`).join('/<wbr>');
 new QRCode($('#qr'),{text:url,width:600,height:600,colorDark:'#4A0221',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
 /* ---- показ фото: по одному, после полного круга общая стена ---- */
 let photos=[],idx=0,timer,top=0,rl=false,wall=false,seen=new Set(),first=true;
