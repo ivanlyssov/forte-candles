@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Панель ведущего · Новогодняя мастерская</title><link rel="stylesheet" href="theme.css">
+<style>
+.wrap{max-width:900px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:clamp(28px,7vw,42px);margin:14px 0 20px}h2{font-size:22px;margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel p{margin-bottom:14px}.panel p:last-child{margin-bottom:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.warn{background:var(--c)}
+.win{display:flex;gap:16px;align-items:center;margin-top:16px;background:var(--m);color:#fff;border-radius:16px;padding:12px}
+.win img{width:84px;height:84px;object-fit:cover;border-radius:10px}.win b{display:block;font-weight:900;font-size:22px;line-height:1.1}
+.ph{margin-top:32px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px;margin-top:16px}
+.it{background:var(--tint);border-radius:var(--r);overflow:hidden}.it img{width:100%;aspect-ratio:1;object-fit:cover}
+.it div{padding:12px}.it span{display:block;font-weight:700;margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .btn{width:100%}
+.err:empty{display:none}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+</style></head><body><div class="wrap"><span class="pill">Панель ведущего</span><h1>Новогодняя мастерская</h1><div id="app"><p class="soft">Подключаемся…</p></div></div>
+<script type="module">
+import { signedInUser, db, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, query, serverTimestamp } from './fb.js';
+import { E, esc, okImg, load, store, list, plural } from './common.js';
+const $=s=>document.querySelector(s),app=$('#app');
+let photos=[],st=null,qrOn=true,ask=null,askT,msg='',winner=null,busy=false,wins=new Set(load('candle_wins').split(',').filter(Boolean));
+const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+const people=()=>{const m=new Map();for(const p of photos)if(okImg(p.img))m.set(p.uid,p);return [...m.values()]};
+/* второе нажатие подтверждает действие, через 4 секунды вопрос снимается */
+function sure(k){if(ask===k){ask=null;clearTimeout(askT);return true}ask=k;clearTimeout(askT);askT=setTimeout(()=>{ask=null;render()},4000);render();return false}
+const act=async(f,t)=>{msg='';try{await f()}catch(e){msg=t}render()};
+function render(){
+  /* победителя берём из общего состояния, поэтому его знают все открытые панели */
+  if(st&&st.mode==='roulette'&&String(st.seq)!==load('candle_clear')){const w=photos.find(p=>p.id===st.winnerId);if(w&&!wins.has(w.uid)){wins.add(w.uid);store('candle_wins',[...wins].join(','))}}
+  const all=people(),left=all.filter(p=>!wins.has(p.uid)),on=st&&st.mode==='roulette';
+  if(on)winner=photos.find(p=>p.id===st.winnerId)||winner;
+  const n=left.length;
+  app.innerHTML=`<p class="err" role="status" style="margin-bottom:14px">${esc(msg)}</p><div class="two">
+  <section class="panel ${qrOn?'':'warn'}"><h2>QR-код ${qrOn?'на экране':'скрыт'}</h2><p>${qrOn?'Участники могут загружать фото. Спрячьте код, когда все загрузят: фото станет крупнее.':'Новые участники не увидят код. Покажите его, пока фото ещё загружают.'}</p><button class="btn ${qrOn?'':'hot'}" id="qr">${qrOn?'Спрятать QR-код':'Показать QR-код'}</button></section>
+  <section class="panel"><h2>Рулетка</h2><p>${n<2?'Нужны хотя бы 2 участника с фото. Сейчас: '+n+'.':`В розыгрыше ${n} ${plural(n,'участник','участника','участников')}. У каждого один шанс, сколько бы фото он ни загрузил.`}${wins.size?' Кто уже выиграл, повторно не участвует.':''}</p>
+  <div class="row"><button class="btn primary" id="spin" ${n<2||busy?'disabled':''}>${busy?'Отправляем на экран…':ask==='spin'?'Точно запускаем?':wins.size?'Разыграть ещё приз':'Запустить рулетку'}</button>${on?'<button class="btn" id="back">Вернуть фото на экран</button>':''}${wins.size?`<button class="btn" id="clear">${ask==='clear'?'Точно сбросить?':'Сбросить победителей'}</button>`:''}</div>
+  ${on&&winner&&!busy?`<div class="win"><img src="${okImg(winner.img)?winner.img:''}" alt=""><div>Победитель<b>${esc(winner.name||'Без имени')}</b></div></div>`:''}</section></div>
+  <section class="ph"><h2>Фото: ${photos.length}</h2><p class="soft">${photos.length?'Удалённое фото сразу исчезнет с экрана.':'Пока никто не загрузил фото.'}</p>
+  <div class="grid">${photos.map(p=>`<div class="it"><img src="${okImg(p.img)?p.img:''}" alt=""><div><span>${esc(p.name||'Без имени')}</span><button class="btn small ${ask===p.id?'hot':''}" data-d="${esc(p.id)}">${ask===p.id?'Точно удалить?':'Удалить'}</button></div></div>`).join('')}</div></section>
+  <div class="row" style="margin-top:32px"><a class="btn" href="screen.html" target="_blank" rel="noopener">Открыть экран</a><a class="btn" href="./" target="_blank" rel="noopener">Страница участников</a></div>`;
+  $('#qr').onclick=()=>act(()=>setDoc(doc(db,'events',E,'live','ui'),{qr:!qrOn}),'QR-код не переключился. Попробуйте ещё раз.');
+  $('#spin').onclick=()=>{if(sure('spin'))spin()};
+  if($('#back'))$('#back').onclick=()=>act(()=>setDoc(doc(db,'events',E,'live','state'),{mode:'idle',seq:Date.now()}),'Экран не переключился. Попробуйте ещё раз.');
+  if($('#clear'))$('#clear').onclick=()=>{if(sure('clear')){wins.clear();store('candle_wins','');store('candle_clear',st?.seq??'');render()}};
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const id=b.dataset.d;if(sure(id))act(()=>deleteDoc(doc(db,'events',E,'photos',id)),'Фото не удалилось. Попробуйте ещё раз.')});
+}
+function spin(){
+  const c=people().filter(p=>!wins.has(p.uid));if(busy||c.length<2)return;busy=true;const w=c[rnd(c.length)];
+  act(async()=>{try{await setDoc(doc(db,'events',E,'live','state'),{mode:'roulette',seq:Date.now(),winnerId:w.id,candidates:c.map(p=>p.id),at:serverTimestamp()});winner=w}finally{busy=false}},'Рулетка не запустилась. Проверьте интернет и попробуйте ещё раз.');
+}
+(async()=>{
+  try{
+    const u=await signedInUser(),k=new URLSearchParams(location.hash.slice(1)).get('k')||load('candle_k');
+    if(!k){app.innerHTML='<p class="panel">Откройте панель по ссылке ведущего: в ней есть ключ.</p>';return}
+    const ev=await getDoc(doc(db,'events',E));
+    if(!ev.exists()){await setDoc(doc(db,'events',E),{title:'Свечи',createdAt:serverTimestamp()});await setDoc(doc(db,'events',E,'secret','key'),{key:k})}
+    const h=doc(db,'events',E,'hosts',u.uid);if(!(await getDoc(h)).exists())await setDoc(h,{key:k});
+    store('candle_k',k);history.replaceState(null,'',location.pathname);
+    onSnapshot(query(collection(db,'events',E,'photos')),s=>{photos=list(s);render()},()=>{app.innerHTML='<p class="panel">Нет доступа к фото. Откройте панель по ссылке ведущего ещё раз.</p>'});
+    onSnapshot(doc(db,'events',E,'live','state'),d=>{st=d.exists()?d.data():null;render()},()=>{});
+    onSnapshot(doc(db,'events',E,'live','ui'),d=>{qrOn=d.exists()?d.data().qr!==false:true;render()},()=>{});
+  }catch(e){app.innerHTML='<p class="panel">Панель не открылась. Проверьте интернет и ссылку ведущего: возможно, ключ скопирован не полностью.</p>'}
+})();
+</script></body></html>

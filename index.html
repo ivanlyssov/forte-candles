@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Новогодняя мастерская · Forte</title><meta name="theme-color" content="#A31551">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;padding:0 20px}
+.hero{background:var(--d);color:#fff}
+.hero img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 62%}
+.hero .wrap{padding-top:26px;padding-bottom:32px}
+.hero .pill{background:var(--c);color:var(--d)}
+h1{font-size:clamp(34px,10.4vw,58px);margin:16px 0 12px}
+h2{font-size:clamp(27px,7.6vw,38px);margin:52px 0 16px}
+h3{font-size:20px;line-height:1.12}
+.need{list-style:none;border-top:2px solid var(--rule)}
+.need li{padding:12px 0;border-bottom:2px solid var(--rule);font-weight:600}
+.tip{margin-top:16px}
+.step{margin-top:18px;background:var(--tint);border-radius:var(--r);overflow:hidden}
+.step>img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--m)}
+.step .t{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;padding:20px 20px 18px}
+.step .n{font-weight:900;font-size:50px;line-height:.9;color:var(--m);min-width:34px}
+.step h3{align-self:center}
+.step p{grid-column:1/-1;margin-top:10px}
+.step button{grid-column:1/-1;margin-top:14px;justify-self:start}
+.step.done{background:#fff;box-shadow:inset 0 0 0 2px var(--rule)}
+.step.done>img,.step.done p{display:none}
+.step.done .n{color:var(--c)}
+.dec{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dec div{background:var(--tint);border-radius:var(--r);padding:18px}
+.dec h3{font-size:16px;margin-bottom:8px;hyphens:auto}.dec p{font-size:15px;line-height:1.42}
+.safe{margin-top:18px;background:var(--c);border-radius:var(--r);padding:20px 22px;font-weight:600}
+.safe h3{margin-bottom:8px}
+.prev{width:100%;border-radius:14px;margin-bottom:14px}
+label{display:block;font-weight:800;margin-bottom:6px}
+.acts{display:flex;gap:10px;margin-top:14px}.acts .primary{flex:1}
+.in{background:var(--s);border-radius:var(--r);padding:20px 22px;font-weight:600}
+.in h3{margin-bottom:6px}
+.won{background:var(--m);color:#fff}
+.mine{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.mine div{position:relative}.mine img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}
+.mine button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;cursor:pointer}
+.mine button i{display:grid;place-items:center;width:28px;height:28px;margin:auto;border-radius:50%;background:var(--d);color:#fff;font-style:normal;font-weight:700}
+#msg:empty{display:none}#msg{margin-top:14px}
+.bye{margin-top:48px;font-weight:900;text-transform:uppercase;font-size:20px;line-height:1.1;color:var(--m)}
+.dock{position:fixed;inset:auto 0 0;background:#fff;border-top:2px solid var(--rule);padding:12px 20px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.dock .btn{width:100%;max-width:600px;margin:0 auto;display:flex;min-height:56px;font-size:18px}
+@media (max-width:380px){.dec{grid-template-columns:1fr}}
+</style></head><body>
+<header class="hero"><img src="img/hero.jpg" alt="Руки скручивают свечу из вощины, рядом готовые свечи и какао" width="1024" height="768">
+<div class="wrap"><span class="pill">24 декабря · Мастер-класс</span><h1>Новогодняя мастерская</h1><p>Скручиваем свечу из вощины своими руками. Займёт 20–30 минут, греть воск не нужно.</p></div></header>
+<main class="wrap">
+<h2>Что понадобится</h2>
+<ul class="need"><li>Лист вощины</li><li>Ножницы и линейка</li><li>Фитиль на 1 см длиннее листа</li><li>Для декора: цветная вощина, шпагат, сухоцветы</li></ul>
+<p class="tip soft">Держите лист в тепле: холодная вощина ломается, горячая липнет.</p>
+<h2>Скручиваем свечу</h2>
+<div id="steps"></div>
+<h2>Украшаем</h2>
+<p class="soft" style="margin-bottom:16px">Нашивки и рисунок проще сделать до скрутки, остальное добавьте на готовую свечу.</p>
+<div class="dec">
+<div><h3>Нашивки</h3><p>Вырежьте звёздочки или ёлочки из цветного листа и прижмите пальцем.</p></div>
+<div><h3>Рисунок</h3><p>Нажимайте зубочисткой на мягкую вощину: линии, звёзды, имя.</p></div>
+<div><h3>Шпагат</h3><p>Обмотайте 2–3 раза и завяжите бант. К нему можно привязать бирку с желанием.</p></div>
+<div><h3>Сухоцветы</h3><p>Прижмите у основания, на нижней половине свечи.</p></div></div>
+<div class="safe"><h3>Безопасность</h3><p>Крепите декор только на нижнюю половину, подальше от пламени. Свечу с сухоцветами не жгите до конца и не оставляйте без присмотра.</p></div>
+<h2 id="up">Покажите свою свечу</h2>
+<div id="state"></div><p id="msg" class="err" role="status"></p>
+<p class="bye">С наступающим Новым годом!</p>
+</main>
+<div class="dock" id="dock"><button class="btn primary" id="pick">Загрузить фото свечи</button></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script type="module">
+import { signedInUser, db, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, query, where, serverTimestamp } from './fb.js';
+import { E, esc, okImg, load, store, list } from './common.js';
+const MAX=3, $=s=>document.querySelector(s);
+const STEPS=[
+['Нарежьте полоску','Отмерьте полоску по линейке и обрежьте ножницами.'],
+['Согрейте лист в ладонях','Подержите 20–30 секунд. Лист станет мягким и не сломается на сгибе.'],
+['Положите фитиль у короткого края','Фитиль лежит вдоль короткой стороны и выступает с одного конца на 1 см.'],
+['Загните край и прижмите','Накройте фитиль краем листа и прижмите большим пальцем, чтобы он плотно вошёл в воск.'],
+['Скручивайте плотно и ровно','Катите обеими руками, нижний край держите по прямой. Если низ поехал, раскрутите на оборот назад и выровняйте.'],
+['Закрепите край','Проведите по шву тёплым пальцем, пока он не сольётся. Основание подровняйте о стол.'],
+['Свеча готова','Подрежьте фитиль до 1 см и поставьте свечу на устойчивую подставку.']];
+let done=new Set(load('candle_steps').split(',').filter(Boolean));
+function steps(){
+  $('#steps').innerHTML=STEPS.map(([h,p],i)=>{const d=done.has(String(i));return `<section class="step ${d?'done':''}"><img src="img/s${i+1}.jpg" alt="${h}" loading="lazy" width="1024" height="768"><div class="t"><div class="n" aria-hidden="true">${i+1}</div><h3>${h}</h3><p>${p}</p><button class="btn small" data-s="${i}">${d?'Показать шаг':'Готово'}</button></div></section>`}).join('');
+}
+$('#steps').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;done.has(k)?done.delete(k):done.add(k);store('candle_steps',[...done].join(','));steps();$(`[data-s="${k}"]`).focus({preventScroll:true})};
+steps();
+
+let uid=null,mine=[],pending=null,ok=false,busy=false,loading=true;
+/* номера выигравших фото, уже показанные на экране; остаются и после следующих розыгрышей */
+const shown=new Set(load('candle_won').split(',').filter(Boolean));
+const say=t=>$('#msg').textContent=t||'';
+function render(){
+  const full=mine.length>=MAX,won=mine.some(p=>shown.has(p.id));let h='';
+  if(loading)h='<p class="soft">Подключаемся…</p>';
+  else if(!ok)h='<p class="panel">Загрузка фото пока не работает. Проверьте интернет и обновите страницу.</p>';
+  else if(pending)h=`<div class="panel"><img class="prev" src="${pending}" alt="Ваше фото"><label for="nm">Ваше имя</label><input type="text" id="nm" maxlength="30" autocomplete="given-name" value="${esc(load('candle-name'))}"><p class="soft" style="margin-top:6px;font-size:15px">Имя появится на экране. По нему объявим победителя.</p><div class="acts"><button class="btn primary" id="send" ${busy?'disabled':''}>${busy?'Отправляем…':'Отправить на экран'}</button><button class="btn" id="cancel" ${busy?'disabled':''}>Отмена</button></div></div>`;
+  else{
+    h=won?'<div class="in won"><h3>Вы выиграли приз!</h3><p>Подойдите к ведущему.</p></div>'
+     :mine.length?`<div class="in"><h3>Вы участвуете в розыгрыше</h3><p>${full?'Загружено 3 фото, это максимум.':'Фото уже на экране. Можно добавить ещё, но шанс в розыгрыше один.'}</p></div>`
+     :'<p>Сфотографируйте готовую свечу и загрузите фото. Оно появится на большом экране, а в конце вечера среди участников разыграем приз.</p>';
+    if(mine.length)h+=`<div class="mine">${mine.filter(p=>okImg(p.img)).map(p=>`<div><img src="${p.img}" alt="Ваше фото"><button data-d="${esc(p.id)}" aria-label="Удалить фото"><i>×</i></button></div>`).join('')}</div>`;
+  }
+  $('#state').innerHTML=h;
+  $('#dock').style.display=pending?'none':'';$('#pick').disabled=!ok||full;
+  $('#pick').textContent=full?'Загружено 3 из 3 фото':mine.length?'Добавить ещё фото':'Загрузить фото свечи';
+  if(pending){$('#send').onclick=send;$('#cancel').onclick=()=>{pending=null;say();render()}}
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить это фото с экрана?'))return;try{await deleteDoc(doc(db,'events',E,'photos',b.dataset.d));say()}catch(e){say('Фото не удалилось. Попробуйте ещё раз.')}});
+}
+function resize(file){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const sc=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    let q=.78,d=c.toDataURL('image/jpeg',q);while(d.length>300000&&q>.4){q-=.08;d=c.toDataURL('image/jpeg',q)}res(d)};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej()};im.src=url})}
+async function send(){
+  if(busy||!pending)return;const name=$('#nm').value.trim().slice(0,30);
+  if(!name){say('Напишите имя, чтобы мы могли объявить победителя.');$('#nm').focus();return}
+  store('candle-name',name);busy=true;say();render();
+  try{await setDoc(doc(collection(db,'events',E,'photos')),{uid,name,img:pending,ts:serverTimestamp()});pending=null}
+  catch(e){say('Фото не отправилось. Проверьте интернет и нажмите ещё раз.')}
+  busy=false;render();
+}
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;say();
+  try{pending=await resize(f)}catch(e){say('Это фото не открылось. Выберите другое или сделайте новый снимок.')}
+  render();$('#up').scrollIntoView({behavior:'smooth'})};
+render();
+(async()=>{
+  try{
+    uid=(await signedInUser()).uid;ok=(await getDoc(doc(db,'events',E))).exists();
+    onSnapshot(query(collection(db,'events',E,'photos'),where('uid','==',uid)),s=>{mine=list(s);if(!pending)render()},()=>{});
+    /* победителю пишем на телефон после того, как лента на экране остановится */
+    onSnapshot(doc(db,'events',E,'live','state'),d=>{const st=d.exists()?d.data():null;if(st?.mode!=='roulette'||shown.has(st.winnerId))return;
+      setTimeout(()=>{shown.add(st.winnerId);store('candle_won',[...shown].join(','));if(!pending)render()},11000)},()=>{});
+  }catch(e){ok=false}
+  loading=false;render();
+})();
+</script></body></html>

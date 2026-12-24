@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Экран · Новогодняя мастерская</title><link rel="stylesheet" href="theme.css"><script src="qrcode.min.js"></script>
+<style>
+html,body{height:100%}body{overflow:hidden;background:var(--d);color:#fff}
+#lights{position:fixed;inset:0 0 auto;width:100%;height:11vh;z-index:3;pointer-events:none}
+#lights circle{animation:tw 3.2s ease-in-out infinite}@keyframes tw{50%{opacity:.45}}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#main{position:relative;z-index:2;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 30vw;padding:10vh 3.4vw 5vh}
+#main.noqr{grid-template-columns:minmax(0,1fr)}#main.noqr #side{display:none}
+#stage{position:relative;min-width:0}
+#stage:before{content:"";position:absolute;left:50%;top:50%;width:84vh;height:84vh;border-radius:50%;background:var(--m);transform:translate(-50%,-50%)}
+.ph{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) rotate(0);opacity:0;background:#fff;color:var(--d);padding:1.6vh 1.6vh 0;border-radius:2.4vh;transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.ph.on{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot,-1.5deg))}
+.ph img{border-radius:1.4vh;width:auto;height:auto;max-width:54vw;max-height:66vh;min-height:40vh;object-fit:cover}
+.noqr .ph img{max-width:84vw;max-height:69vh}
+.ph div{display:flex;justify-content:space-between;align-items:baseline;gap:3vh;padding:1.5vh .8vh 1.9vh}
+.ph b{font-weight:900;font-size:4vh;line-height:1.05;text-transform:uppercase;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph span{font-weight:700;font-size:2.1vh;color:var(--m);white-space:nowrap}
+#empty{position:absolute;inset:0;display:grid;place-items:center}
+#empty img{height:78vh;width:78vh;max-width:100%;object-fit:cover;border-radius:4vh}
+#wall{position:absolute;inset:0;display:grid;gap:1.6vh;place-content:center;opacity:0;transition:opacity .8s}
+#wall.on{opacity:1}#wall img{width:100%;height:100%;object-fit:cover;border-radius:1.6vh;border:.7vh solid #fff}
+#side{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2.6vh;padding-left:3vw}
+#side h1{font-size:min(6.2vh,3.5vw)}
+#qr{background:#fff;padding:2.2vh;border-radius:3vh}#qr img,#qr canvas{width:min(34vh,21vw);height:min(34vh,21vw)}
+#url{font-weight:800;font-size:min(3vh,1.75vw);color:var(--s)}#cnt{font-weight:700;font-size:2.4vh;color:var(--c)}
+#net{position:fixed;right:2vw;bottom:2vh;z-index:9;background:var(--c);color:var(--d);font-weight:800;font-size:2vh;padding:1vh 2vh;border-radius:999px;display:none}
+#rl{position:fixed;inset:0;z-index:4;background:var(--m);display:none;overflow:hidden}
+#rl>h2{position:absolute;left:0;right:0;top:9vh;text-align:center;font-size:8vh}
+#tape{position:absolute;top:33vh;left:50%;display:flex;gap:3vh;will-change:transform}
+#tape img{flex:none;width:42vh;height:42vh;object-fit:cover;border-radius:3vh;border:1vh solid #fff}
+#mark{position:absolute;left:50%;top:29.5vh;width:49vh;height:49vh;margin-left:-24.5vh;border:1.2vh solid var(--s);border-radius:5vh}
+#win{position:absolute;inset:0;background:var(--m);display:none;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:6vw;padding:0 5vw}
+#win img{max-height:72vh;max-width:46vw;min-height:46vh;border:1.6vh solid #fff;border-radius:3.4vh;transform:rotate(-2deg);object-fit:cover}
+#win p{font-weight:800;font-size:3.4vh;color:var(--d);background:var(--c);display:inline-block;padding:1.1vh 2.6vh;border-radius:999px}
+#win h2{font-size:min(11vh,6vw);margin:3vh 0;overflow-wrap:anywhere;max-width:40vw}
+#win span{font-weight:600;font-size:3.2vh}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+</style></head><body>
+<svg id="lights" aria-hidden="true"></svg><canvas id="snow"></canvas>
+<div id="main"><section id="stage"><div id="empty"><img src="img/hero.jpg" alt=""></div><div id="wall"></div></section>
+<aside id="side"><h1>Покажите свою свечу</h1><div id="qr"></div><div id="url"></div><div id="cnt">Сфотографируйте и загрузите</div></aside></div>
+<div id="rl"><h2>Кому достанется приз?</h2><div id="tape"></div><div id="mark"></div><div id="win"></div></div>
+<canvas id="conf"></canvas><div id="net">Нет связи, подключаемся</div>
+<script type="module">
+import { signedInUser, db, doc, onSnapshot, collection, query } from './fb.js';
+import { E, esc, okImg, list, plural } from './common.js';
+const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FC=['#61CFFF','#FC9385','#FFFFFF','#4A0221'];
+/* ---- гирлянда и снег ---- */
+function lights(){const W=innerWidth,H=innerHeight*.11,n=Math.max(3,Math.round(W/300)),w=W/n;let d=`M0 ${H*.12}`,c='';
+  for(let i=0;i<n;i++){const x=i*w;d+=` Q${x+w/2} ${H*1.05} ${x+w} ${H*.12}`;for(const t of [.14,.38,.62,.86]){const y=(1-t)**2*H*.12+2*(1-t)*t*H*1.05+t*t*H*.12;c+=`<circle cx="${x+w*t}" cy="${y+H*.1}" r="${H*.1}" fill="${c.length%2?'#FC9385':'#fff'}" style="animation-delay:${-(i*4+t*10)*.37}s"/>`}}
+  const s=$('#lights');s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=`<path d="${d}" fill="none" stroke="#fff" stroke-width="2"/>${c}`;
+  let k=0;s.querySelectorAll('circle').forEach(e=>e.setAttribute('fill',k++%2?'#FC9385':'#fff'))}
+lights();addEventListener('resize',lights);
+if(!calm){const c=$('#snow'),x=c.getContext('2d');let F=[];const rs=()=>{c.width=innerWidth;c.height=innerHeight;F=Array.from({length:45},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1.5+Math.random()*3,s:.25+Math.random()*.6,d:Math.random()*6}))};rs();addEventListener('resize',rs);
+  (function f(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffffb0';for(const p of F){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.3;if(p.y>c.height+5){p.y=-5;p.x=Math.random()*c.width}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}requestAnimationFrame(f)})()}
+function confetti(){if(calm)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const P=Array.from({length:190},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.8,w:8+Math.random()*12,vy:3+Math.random()*5,vx:-1.5+Math.random()*3,r:Math.random()*6,vr:-.15+Math.random()*.3,c:FC[Math.random()*4|0],o:Math.random()<.4})),t0=performance.now();
+  (function f(t){x.clearRect(0,0,c.width,c.height);if(t-t0>7000)return;for(const p of P){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;if(p.o){x.beginPath();x.arc(0,0,p.w/2,0,7);x.fill()}else x.fillRect(-p.w/2,-p.w/3,p.w,p.w*.66);x.restore()}requestAnimationFrame(f)})(t0)}
+/* ---- QR ---- */
+const url=new URL('./',location.href).href;$('#url').textContent=url.replace(/^https?:\/\//,'').replace(/\/$/,'');
+new QRCode($('#qr'),{text:url,width:600,height:600,colorDark:'#4A0221',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+/* ---- показ фото: по одному, после полного круга общая стена ---- */
+let photos=[],idx=0,timer,top=0,rl=false,wall=false,seen=new Set(),first=true;
+const cards=[0,1].map(i=>{const e=document.createElement('div');e.className='ph';e.style.setProperty('--rot',i?'1.5deg':'-1.5deg');$('#stage').append(e);return e});
+const hide=()=>cards.forEach(c=>c.classList.remove('on'));
+function show(i){
+  if(rl)return;wall=false;$('#wall').classList.remove('on');$('#empty').style.display=photos.length?'none':'';
+  if(!photos.length){hide();return}
+  idx=((i%photos.length)+photos.length)%photos.length;const p=photos[idx];top=1-top;
+  cards[top].innerHTML=`<img src="${p.img}" alt=""><div><b>${esc(p.name||'Участник')}</b><span>${idx+1} из ${photos.length}</span></div>`;
+  cards[top].classList.add('on');cards[1-top].classList.remove('on')}
+function showWall(){
+  if(rl)return;if(photos.length<2){if(wall)show(0);return}wall=true;hide();const s=$('#stage').getBoundingClientRect(),a=photos.slice(-40),g=innerHeight*.016;let best=[0,1];
+  for(let c=1;c<=a.length;c++){const r=Math.ceil(a.length/c),z=Math.min((s.width-g*(c-1))/c,(s.height-g*(r-1))/r);if(z>best[0])best=[z,c]}
+  const w=$('#wall');w.style.gridTemplateColumns=`repeat(${best[1]},${best[0]}px)`;w.style.gridAutoRows=best[0]+'px';
+  w.innerHTML=a.map(p=>`<img src="${p.img}" alt="">`).join('');w.classList.add('on')}
+function next(){if(wall)show(0);else if(idx===photos.length-1&&photos.length>=6)showWall();else show(idx+1)}
+function restart(){clearInterval(timer);timer=setInterval(()=>{if(photos.length>1)next()},7000)}
+/* ---- рулетка: лента фото останавливается на победителе ---- */
+let T=[],lastSeq=null,stateSeen=false;
+const stop=()=>{T.forEach(clearTimeout);T=[];rl=false;$('#rl').style.display='none';show(idx);restart()};
+function winner(w,party){const e=$('#win');e.innerHTML=`<img src="${w.img}" alt=""><div><p>Победитель</p><h2>${esc(w.name||'Участник')}</h2><span>Поздравляем с Новым годом!</span></div>`;e.style.display='grid';if(party)confetti()}
+function spin(st,animate){
+  const by=new Map(photos.map(p=>[p.id,p])),w=by.get(st.winnerId),c=(st.candidates||[]).map(i=>by.get(i)).filter(Boolean);
+  T.forEach(clearTimeout);T=[];if(!w){if(rl)stop();return}
+  rl=true;$('#rl').style.display='block';$('#win').style.display='none';
+  if(!animate||c.length<2||calm){winner(w,animate);return}
+  /* победитель стоит на месте END, соседи идут по кругу, поэтому рядом нет двух одинаковых */
+  const END=38,wi=c.findIndex(p=>p.id===w.id),tape=$('#tape'),n=c.length;
+  tape.innerHTML=Array.from({length:END+5},(_,i)=>`<img src="${c[(((wi+i-END)%n)+n)%n].img}" alt="">`).join('');
+  const x=i=>`translateX(${-(i*45+21)}vh)`;
+  tape.style.transition='none';tape.style.transform=x(2);tape.getBoundingClientRect();
+  tape.style.transition='transform 8s cubic-bezier(.12,.72,.08,1)';tape.style.transform=x(END);
+  T.push(setTimeout(()=>winner(w,true),9200))}
+function onState(d){const st=d.exists()?d.data():null,an=stateSeen;stateSeen=true;
+  if(!st||st.mode!=='roulette'){lastSeq=null;if(rl)stop();return}
+  if(st.seq===lastSeq&&rl)return;lastSeq=st.seq;spin(st,an)}
+/* ---- QR и клавиши: Q прячет код, W показывает стену ---- */
+let live=true,local=null;const qr=()=>{$('#main').classList.toggle('noqr',!(local??live));if(wall)showWall()};
+addEventListener('keydown',e=>{if(e.code==='KeyQ'){local=!(local??live);qr()}else if(e.code==='KeyW'){wall?show(idx):showWall();restart()}});
+addEventListener('resize',()=>{if(wall)showWall()});
+const net=b=>$('#net').style.display=b?'block':'none';
+addEventListener('offline',()=>net(true));addEventListener('online',()=>net(false));
+async function boot(){
+  await signedInUser();net(false);let last=null;const bad=()=>net(true);
+  onSnapshot(query(collection(db,'events',E,'photos')),s=>{
+    const a=list(s).filter(p=>okImg(p.img)),fresh=a.filter(p=>!seen.has(p.id));a.forEach(p=>seen.add(p.id));
+    const cur=photos[idx]?.id;photos=a;const n=a.length;
+    $('#cnt').textContent=n?`${plural(n,'Загружена','Загружены','Загружено')} ${n} ${plural(n,'свеча','свечи','свечей')}`:'Сфотографируйте и загрузите';
+    if(fresh.length&&!first)show(a.indexOf(fresh.at(-1)));else{const j=a.findIndex(p=>p.id===cur);if(j<0||first)show(Math.min(idx,Math.max(0,n-1)));else{idx=j;if(wall)showWall()}}
+    if(rl&&last?.exists()&&!a.some(p=>p.id===last.data().winnerId))stop();
+    restart();if(first){first=false;if(last)onState(last)}
+  },bad);
+  onSnapshot(doc(db,'events',E,'live','state'),d=>{last=d;if(!first)onState(d)},bad);
+  onSnapshot(doc(db,'events',E,'live','ui'),d=>{live=d.exists()?d.data().qr!==false:true;local=null;qr()},bad);
+}
+const start=()=>boot().catch(()=>{net(true);setTimeout(start,5000)});start();
+</script></body></html>

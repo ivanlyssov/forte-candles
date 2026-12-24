@@ -1,0 +1,22 @@
+/* Forte: Magenta #A31551 · Sky #61CFFF · Dark Magenta #4A0221 · Coral #FC9385 · Montserrat */
+@font-face{font-family:Montserrat;src:url(fonts/montserrat.woff) format("woff");font-weight:100 900;font-display:swap}
+:root{--m:#A31551;--s:#61CFFF;--d:#4A0221;--c:#FC9385;--w:#fff;--tint:#F8ECF1;--rule:#E8CFDA;--soft:#75405A;--r:20px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Montserrat,"Helvetica Neue",Arial,sans-serif;font-weight:500;font-size:17px;line-height:1.5;color:var(--d);background:var(--w);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-weight:900;text-transform:uppercase;letter-spacing:-.015em;line-height:1.02;text-wrap:balance}
+img{display:block;max-width:100%;height:auto}
+button,input{font:inherit;color:inherit}
+.pill{display:inline-block;background:var(--m);color:#fff;font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border:2px solid var(--m);border-radius:999px;background:#fff;color:var(--m);font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--m);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--d);border-color:var(--d)}
+.btn.small{min-height:44px;padding:8px 16px;font-size:14px}
+.btn.hot{background:var(--d);border-color:var(--d);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--s);outline-offset:3px}
+.soft{color:var(--soft)}
+.err{color:#A31551;font-weight:700}
+.panel{background:var(--tint);border-radius:var(--r);padding:22px}
+input[type=text]{width:100%;min-height:52px;border:2px solid var(--rule);border-radius:14px;background:#fff;padding:10px 16px;font-weight:600;font-size:17px}
+input[type=text]:focus{outline:none;border-color:var(--m)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
